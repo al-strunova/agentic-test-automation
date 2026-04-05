@@ -1,0 +1,34 @@
+# Byte-compiled / optimized / C extensions
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environment
+venv/
+env/
+.venv/
+*.egg-info/
+
+# Secrets and configuration (IMPORTANT)
+.env
+
+# Application-generated data and state files
+data/
+
+# IDE and editor configuration
+.idea/
+.vscode/
+.DS_Store
+
+# Test artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local config overrides
+config_local.py
+
+# Distribution / packaging
+dist/
+build/
