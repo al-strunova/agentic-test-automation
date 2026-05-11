@@ -122,13 +122,25 @@ GITHUB_API_REPO_NAME = os.getenv("GITHUB_API_REPO_NAME", "api-tests")
 GITHUB_API_BRANCH = os.getenv("GITHUB_API_BRANCH", "main")
 
 # ========== MCP Server Configurations ==========
+MCP_MAX_OUTPUT_CHARS = 50_000
+
 MCP_SERVERS = {
     "github": {
         "command": "npx",
         "args": ["-y", "@modelcontextprotocol/server-github"],
         "env_vars": {
-            "GITHUB_PERSONAL_ACCESS_TOKEN": os.getenv("GITHUB_TOKEN")
+            "GITHUB_PERSONAL_ACCESS_TOKEN": os.getenv("GITHUB_TOKEN"),
+            "GITHUB_TOOLSETS": "repos",
         },
+        "allowed_tools": [
+            "get_file_contents",
+            "list_pull_requests",
+            "get_pull_request",
+            "list_branches",
+            "list_commits",
+            "search_code",
+        ],
+        "max_output_chars": MCP_MAX_OUTPUT_CHARS,
     },
     # Future servers:
 }

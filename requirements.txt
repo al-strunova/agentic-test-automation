@@ -3,10 +3,10 @@ spacy~=3.8.7
 PyJWT~=2.10.1
 requests~=2.32.5
 chromadb~=1.1.1
-# LLM Providers (install the one you need)
-google-genai              # Required for Gemini (default)
-openai                    # Required for OpenAI
-anthropic                 # Required for Anthropic/Claude
+# LLM Providers (install the one you need) — pinned to avoid silent behavior drift
+google-genai~=1.69.0      # Required for Gemini (default)
+openai~=2.30.0            # Required for OpenAI
+anthropic~=0.87.0         # Required for Anthropic/Claude
 dotenv~=0.9.9
 python-dotenv~=1.1.1
 typing_extensions~=4.15.0

@@ -102,21 +102,23 @@ class TicketUtils:
         return parts[0], parts[1] if len(parts) > 1 else '', pii_found
 
     def _get_linked_issues(self, issue):
-        """Extract linked issue keys"""
+        """Extract linked issue keys with PII-masked summaries."""
         linked = []
         if hasattr(issue.fields, 'issuelinks'):
             for link in issue.fields.issuelinks:
                 if hasattr(link, 'outwardIssue'):
+                    masked, _ = self._mask_pii(link.outwardIssue.fields.summary or '')
                     linked.append({
                         'key': link.outwardIssue.key,
                         'type': link.type.outward,
-                        'summary': link.outwardIssue.fields.summary
+                        'summary': masked
                     })
                 if hasattr(link, 'inwardIssue'):
+                    masked, _ = self._mask_pii(link.inwardIssue.fields.summary or '')
                     linked.append({
                         'key': link.inwardIssue.key,
                         'type': link.type.inward,
-                        'summary': link.inwardIssue.fields.summary
+                        'summary': masked
                     })
         return linked
 

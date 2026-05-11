@@ -120,8 +120,8 @@ class ApiExecutor:
 
             content = "\n\n".join(content_parts)
 
-            # Mask tenant IDs before sending to Agent 2
-            content, _ = self.ticket_utils._mask_tenant_ids(content)
+            # Mask all PII (tenant IDs, emails, phones, accounts, names) before sending to Agent 2
+            content, _ = self.ticket_utils._mask_pii(content)
 
             return full_issue, content
 

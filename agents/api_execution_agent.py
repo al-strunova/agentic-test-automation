@@ -14,7 +14,15 @@ from .api_execution_agent_tools import TOOL_DEFINITIONS
 import config
 
 from clients import create_provider, LLMRateLimitError
-from utils import TokenTracker
+from utils import TokenTracker, redact_secrets
+
+
+# Keys excluded from the LLM-bound ticket context.
+# - issue_object: the JIRA SDK object, not serializable for the prompt.
+# - original_summary: unmasked copy of the JIRA summary, kept in ticket_context for
+#   building the JIRA test-plan title but never sent to the LLM (summary already
+#   contains the PII-masked version).
+_EXCLUDED_FOR_LLM = {'issue_object', 'original_summary'}
 
 
 class ApiExecutionAgent:
@@ -252,7 +260,7 @@ class ApiExecutionAgent:
 
         print(f"  Minimal format: {len(json.dumps(minimal_requests)):,} chars")
 
-        clean_context = {k: v for k, v in ticket_context.items() if k != 'issue_object'}
+        clean_context = {k: v for k, v in ticket_context.items() if k not in _EXCLUDED_FOR_LLM}
 
         # Load domain context
         domain_context = ""
@@ -1191,19 +1199,21 @@ class ApiExecutionAgent:
             if req_headers:
                 for h in req_headers:
                     if isinstance(h, dict):
-                        print(f"      Header: {h.get('key')}: {h.get('value')}")
+                        print(f"      Header: {h.get('key')}: {redact_secrets(h.get('value'))}")
 
             req_body = nr.get('request_body', '')
             if req_body:
-                print(
-                    f"      Body: {req_body[:config.RESPONSE_PREVIEW_LENGTH]}{'...' if len(req_body) > config.RESPONSE_PREVIEW_LENGTH else ''}")
+                preview = req_body[:config.RESPONSE_PREVIEW_LENGTH]
+                suffix = '...' if len(req_body) > config.RESPONSE_PREVIEW_LENGTH else ''
+                print(f"      Body: {redact_secrets(preview)}{suffix}")
 
             print(f"      → {nr.get('status_code', 'N/A')} ({nr.get('response_time_ms', '?')}ms)")
 
             resp_body = nr.get('response_body', '')
             if resp_body:
-                print(
-                    f"      Response: {resp_body[:config.RESPONSE_PREVIEW_LENGTH]}{'...' if len(resp_body) > config.RESPONSE_PREVIEW_LENGTH else ''}")
+                preview = resp_body[:config.RESPONSE_PREVIEW_LENGTH]
+                suffix = '...' if len(resp_body) > config.RESPONSE_PREVIEW_LENGTH else ''
+                print(f"      Response: {redact_secrets(preview)}{suffix}")
 
             assertions = nr.get('newman_assertions', [])
             if assertions:
@@ -1834,9 +1844,8 @@ class ApiExecutionAgent:
                     if body:
                         body_preview = body[:config.RESPONSE_PREVIEW_LENGTH] + "..." if len(
                             body) > config.RESPONSE_PREVIEW_LENGTH else body
-                        # Clean up whitespace for single line
                         body_preview = ' '.join(body_preview.split())
-                        lines.append(f"  Body: {body_preview}")
+                        lines.append(f"  Body: {redact_secrets(body_preview)}")
 
                     # Response (truncate for readability)
                     response = result.get('response_body', '')
@@ -1844,7 +1853,7 @@ class ApiExecutionAgent:
                         response_preview = response[:config.RESPONSE_PREVIEW_LENGTH] + "..." if len(
                             response) > config.RESPONSE_PREVIEW_LENGTH else response
                         response_preview = ' '.join(response_preview.split())
-                        lines.append(f"  Response: {response_preview}")
+                        lines.append(f"  Response: {redact_secrets(response_preview)}")
 
                     # Newman assertions
                     newman_assertions = result.get('newman_assertions', [])
@@ -2408,7 +2417,7 @@ class ApiExecutionAgent:
                 original_requests[step['step_id']] = body_result
 
         # Clean ticket context
-        clean_context = {k: v for k, v in ticket_context.items() if k != 'issue_object'}
+        clean_context = {k: v for k, v in ticket_context.items() if k not in _EXCLUDED_FOR_LLM}
 
         judge_prompt = f"""
             You are an API test plan judge. Validate that custom requests are correctly constructed before execution.
